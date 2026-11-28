@@ -13,6 +13,8 @@ service DownloadService {
         returns (Catalogue);
     rpc DownloadWithQueue(MultipleDownloadRequest)
         returns (stream MultipleFileChunk);
+    rpc DownloadMultipleLinear(MultipleDownloadRequest)
+        returns (stream MultipleFileChunk);
 }
 
 message DownloadRequest {

@@ -201,7 +201,7 @@ func main() {
 			"Investigations.mp3",
 			"Jingle Bells.mp3",
 		},
-		2,
+		3,
 	)
 
 	if err != nil {
