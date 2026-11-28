@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+option go_package = "github.com/arturfabriciohahaedgy/go-grpc-music-sharing/gen;pb";
+
+package music;
+
+message FileChunk {
+    bytes data = 1;
+};
+
+message MusicFile {
+    string filename = 1;
+}
+
+message CatalogueRequest {}
+
+message Catalogue {
+    repeated MusicFile files = 1;
+}

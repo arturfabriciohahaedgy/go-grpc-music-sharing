@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+option go_package = "github.com/arturfabriciohahaedgy/go-grpc-music-sharing/gen;pb";
+
+package music;
+
+import "common.proto";
+
+service MusicStorage {
+    rpc GetMusic(MusicRequest) returns (stream FileChunk);
+    rpc ListMusic(CatalogueRequest) returns (stream MusicFile);
+}
+
+message MusicRequest {
+    string filename = 1;
+};
+
