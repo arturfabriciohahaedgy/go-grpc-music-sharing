@@ -8,6 +8,8 @@ import (
 	"io"
 	"log"
 	"net"
+	"os"
+	"strconv"
 	"sync"
 
 	pb "github.com/arturfabriciohahaedgy/go-grpc-music-sharing/gen"
@@ -19,20 +21,45 @@ import (
 
 const ChunkSize = 64 * 1024
 
-var (
-	port = flag.Int("port", 50052, "The server port")
-)
+type serviceConfig struct {
+	storageAddr string
+	storagePort int
+	listenPort  int
+}
+
+func parseConfig(args []string, output io.Writer) (serviceConfig, error) {
+	var cfg serviceConfig
+	flags := flag.NewFlagSet("download-service", flag.ContinueOnError)
+	flags.SetOutput(output)
+	flags.StringVar(&cfg.storageAddr, "addr", "localhost", "Music-storage-service IP address or hostname")
+	flags.IntVar(&cfg.storagePort, "port", 50051, "Music-storage-service port")
+	flags.IntVar(&cfg.listenPort, "listen-port", 50052, "Download-service listening port")
+	if err := flags.Parse(args); err != nil {
+		return cfg, err
+	}
+	if flags.NArg() != 0 {
+		return cfg, fmt.Errorf("unexpected arguments: %v", flags.Args())
+	}
+	if cfg.storageAddr == "" {
+		return cfg, errors.New("addr must not be empty")
+	}
+	if cfg.storagePort < 1 || cfg.storagePort > 65535 {
+		return cfg, errors.New("port must be between 1 and 65535")
+	}
+	if cfg.listenPort < 1 || cfg.listenPort > 65535 {
+		return cfg, errors.New("listen-port must be between 1 and 65535")
+	}
+	return cfg, nil
+}
+
+func (cfg serviceConfig) storageTarget() string {
+	return net.JoinHostPort(cfg.storageAddr, strconv.Itoa(cfg.storagePort))
+}
 
 type DownloadService struct {
 	pb.UnimplementedDownloadServiceServer
 	storageClient pb.MusicStorageClient
 }
-
-// SayHello implements helloworld.GreeterServer
-// func (s *server) SayHello(_ context.Context, in *pb.HelloRequest) (*pb.HelloReply, error) {
-// 	log.Printf("Received: %v", in.GetName())
-// 	return &pb.HelloReply{Message: "Hello " + in.GetName() + " \"" + in.GetNickname() + "\"" + " " + in.GetLastName(), Punctuation: "!"}, nil
-// }
 
 func worker(
 	ctx context.Context,
@@ -40,8 +67,6 @@ func worker(
 	chunkJobs chan<- *pb.MultipleFileChunk,
 	storageClient pb.MusicStorageClient,
 ) error {
-	// defer wg.Done()
-
 	for filename := range fileJobs {
 		storageStream, err := storageClient.GetMusic(
 			ctx,
@@ -60,8 +85,6 @@ func worker(
 			fileChunk := &pb.MultipleFileChunk{
 				Filename:  filename,
 				Completed: errors.Is(err, io.EOF),
-				// Chunk:     chunk,
-				// Completed: false,
 			}
 
 			if !fileChunk.Completed {
@@ -81,13 +104,6 @@ func worker(
 			if fileChunk.Completed {
 				break
 			}
-			// if err := stream.Send(&pb.MultipleFileChunk{
-			// 	Filename:  filename,
-			// 	Chunk:     chunk,
-			// 	Completed: false,
-			// }); err != nil {
-			// 	return err
-			// }
 		}
 	}
 	return nil
@@ -117,11 +133,6 @@ func (s *DownloadService) DownloadWithQueue(
 	close(fileJobs)
 
 	var wg sync.WaitGroup
-
-	// for _, job := range fileJobs {
-	// 	wg.Add(1)
-	// 	go worker(ctx, filename, chunkJobs, &wg)
-	// }
 
 	ctx, cancel := context.WithCancel(stream.Context())
 
@@ -165,47 +176,6 @@ func (s *DownloadService) DownloadWithQueue(
 		return err
 	default:
 	}
-
-	// for _, filename := range jobs
-
-	// for _, filename := range reqs.GetFilenames() {
-	// 	storageStream, err := s.storageClient.GetMusic(
-	// 		stream.Context(),
-	// 		&pb.MusicRequest{
-	// 			Filename: filename,
-	// 		},
-	// 	)
-
-	// 	if err != nil {
-	// 		return err
-	// 	}
-
-	// 	for {
-	// 		chunk, err := storageStream.Recv()
-
-	// 		if errors.Is(err, io.EOF) {
-	// 			if err := stream.Send(&pb.MultipleFileChunk{
-	// 				Filename:  filename,
-	// 				Completed: true,
-	// 			}); err != nil {
-	// 				return err
-	// 			}
-	// 			break
-
-	// 		}
-
-	// 		if err != nil {
-	// 			return err
-	// 		}
-	// 		if err := stream.Send(&pb.MultipleFileChunk{
-	// 			Filename:  filename,
-	// 			Chunk:     chunk,
-	// 			Completed: false,
-	// 		}); err != nil {
-	// 			return err
-	// 		}
-	// 	}
-	// }
 
 	return nil
 }
@@ -308,9 +278,17 @@ func (s *DownloadService) DownloadMusic(req *pb.DownloadRequest, stream grpc.Ser
 }
 
 func main() {
+	cfg, err := parseConfig(os.Args[1:], os.Stderr)
+	if errors.Is(err, flag.ErrHelp) {
+		return
+	}
+	if err != nil {
+		log.Fatal(err)
+	}
+
 	// client
 	conn, err := grpc.NewClient(
-		"localhost:50051",
+		cfg.storageTarget(),
 		grpc.WithTransportCredentials(
 			insecure.NewCredentials(),
 		),
@@ -327,18 +305,14 @@ func main() {
 	}
 
 	// server
-	lis, err := net.Listen("tcp", fmt.Sprintf(":%d", *port))
+	lis, err := net.Listen("tcp", fmt.Sprintf(":%d", cfg.listenPort))
 	if err != nil {
 		log.Fatalf("failed to listen: %v", err)
 	}
 	grpcServer := grpc.NewServer()
 	pb.RegisterDownloadServiceServer(grpcServer, downloadService)
-	log.Printf("server listening at %v", lis.Addr())
+	log.Printf("server listening at %v; storage service at %s", lis.Addr(), cfg.storageTarget())
 	if err := grpcServer.Serve(lis); err != nil {
 		log.Fatalf("failed to serve: %v", err)
 	}
-
-	// ctx, cancel := context.WithCancel(context.Background())
-	// defer cancel()
-
 }

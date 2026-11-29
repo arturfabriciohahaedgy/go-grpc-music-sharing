@@ -30,9 +30,6 @@ func (s *MusicStorage) ListMusic(_ *pb.CatalogueRequest, stream grpc.ServerStrea
 	}
 
 	for _, file := range files {
-		// 	if entry.IsDir() {
-		// 		continue
-		// 	}
 		music := &pb.MusicFile{
 			Filename: file.Name(),
 		}
