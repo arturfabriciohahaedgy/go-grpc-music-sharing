@@ -7,7 +7,7 @@
 Pré-requisitos:
 
 - **Go 1.27.4 ou superior**, conforme o `go.mod`: [instalação do Go](https://go.dev/doc/install).
-- **Protocol Buffers Compiler (`protoc`)**: [instalação](https://protobuf.dev/installation/). No Ubuntu/Debian: `sudo apt install protobuf-compiler`.
+- **Protocol Buffers Compiler (`protoc`)**: [instalação](https://protobuf.dev/installation/). No Ubuntu/Debian: `sudo apt install protobuf-compiler`. No Windows: `winget install --id Google.Protobuf -e` (reabra o terminal depois para atualizar o `PATH`).
 - Terminal Linux ou Windows para a interface interativa do CLI.
 
 Na raiz do repositório, instale as dependências e os plugins de geração:
