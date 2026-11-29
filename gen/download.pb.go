@@ -190,11 +190,12 @@ const file_download_proto_rawDesc = "" +
 	"\x11MultipleFileChunk\x12\x1a\n" +
 	"\bfilename\x18\x01 \x01(\tR\bfilename\x12&\n" +
 	"\x05chunk\x18\x02 \x01(\v2\x10.music.FileChunkR\x05chunk\x12\x1c\n" +
-	"\tcompleted\x18\x03 \x01(\bR\tcompleted2\xda\x01\n" +
+	"\tcompleted\x18\x03 \x01(\bR\tcompleted2\xb0\x02\n" +
 	"\x0fDownloadService\x12;\n" +
 	"\rDownloadMusic\x12\x16.music.DownloadRequest\x1a\x10.music.FileChunk0\x01\x129\n" +
 	"\fGetCatalogue\x12\x17.music.CatalogueRequest\x1a\x10.music.Catalogue\x12O\n" +
-	"\x11DownloadWithQueue\x12\x1e.music.MultipleDownloadRequest\x1a\x18.music.MultipleFileChunk0\x01B?Z=github.com/arturfabriciohahaedgy/go-grpc-music-sharing/gen;pbb\x06proto3"
+	"\x11DownloadWithQueue\x12\x1e.music.MultipleDownloadRequest\x1a\x18.music.MultipleFileChunk0\x01\x12T\n" +
+	"\x16DownloadMultipleLinear\x12\x1e.music.MultipleDownloadRequest\x1a\x18.music.MultipleFileChunk0\x01B?Z=github.com/arturfabriciohahaedgy/go-grpc-music-sharing/gen;pbb\x06proto3"
 
 var (
 	file_download_proto_rawDescOnce sync.Once
@@ -222,11 +223,13 @@ var file_download_proto_depIdxs = []int32{
 	0, // 1: music.DownloadService.DownloadMusic:input_type -> music.DownloadRequest
 	4, // 2: music.DownloadService.GetCatalogue:input_type -> music.CatalogueRequest
 	1, // 3: music.DownloadService.DownloadWithQueue:input_type -> music.MultipleDownloadRequest
-	3, // 4: music.DownloadService.DownloadMusic:output_type -> music.FileChunk
-	5, // 5: music.DownloadService.GetCatalogue:output_type -> music.Catalogue
-	2, // 6: music.DownloadService.DownloadWithQueue:output_type -> music.MultipleFileChunk
-	4, // [4:7] is the sub-list for method output_type
-	1, // [1:4] is the sub-list for method input_type
+	1, // 4: music.DownloadService.DownloadMultipleLinear:input_type -> music.MultipleDownloadRequest
+	3, // 5: music.DownloadService.DownloadMusic:output_type -> music.FileChunk
+	5, // 6: music.DownloadService.GetCatalogue:output_type -> music.Catalogue
+	2, // 7: music.DownloadService.DownloadWithQueue:output_type -> music.MultipleFileChunk
+	2, // 8: music.DownloadService.DownloadMultipleLinear:output_type -> music.MultipleFileChunk
+	5, // [5:9] is the sub-list for method output_type
+	1, // [1:5] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name
 	1, // [1:1] is the sub-list for extension extendee
 	0, // [0:1] is the sub-list for field type_name

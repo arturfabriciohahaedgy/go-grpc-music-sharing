@@ -1,0 +1,5 @@
+gmcli list # GetCatalogue
+gmcli download music-name1 # DownloadMusic
+gmcli download music-name1 music-name2 music-name3 # DownloadWithQueue with maxConcurrent = 2
+gmcli download -nmax 4 music-name1 music-name2 music-name3 music-name4 music-name5 # DownloadWithQueue with maxConcurrent = 4
+gmcli download music-name1 music-name2 -linear # DownloadMultipleLinear

@@ -19,9 +19,10 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	DownloadService_DownloadMusic_FullMethodName     = "/music.DownloadService/DownloadMusic"
-	DownloadService_GetCatalogue_FullMethodName      = "/music.DownloadService/GetCatalogue"
-	DownloadService_DownloadWithQueue_FullMethodName = "/music.DownloadService/DownloadWithQueue"
+	DownloadService_DownloadMusic_FullMethodName          = "/music.DownloadService/DownloadMusic"
+	DownloadService_GetCatalogue_FullMethodName           = "/music.DownloadService/GetCatalogue"
+	DownloadService_DownloadWithQueue_FullMethodName      = "/music.DownloadService/DownloadWithQueue"
+	DownloadService_DownloadMultipleLinear_FullMethodName = "/music.DownloadService/DownloadMultipleLinear"
 )
 
 // DownloadServiceClient is the client API for DownloadService service.
@@ -31,6 +32,7 @@ type DownloadServiceClient interface {
 	DownloadMusic(ctx context.Context, in *DownloadRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[FileChunk], error)
 	GetCatalogue(ctx context.Context, in *CatalogueRequest, opts ...grpc.CallOption) (*Catalogue, error)
 	DownloadWithQueue(ctx context.Context, in *MultipleDownloadRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[MultipleFileChunk], error)
+	DownloadMultipleLinear(ctx context.Context, in *MultipleDownloadRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[MultipleFileChunk], error)
 }
 
 type downloadServiceClient struct {
@@ -89,6 +91,25 @@ func (c *downloadServiceClient) DownloadWithQueue(ctx context.Context, in *Multi
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type DownloadService_DownloadWithQueueClient = grpc.ServerStreamingClient[MultipleFileChunk]
 
+func (c *downloadServiceClient) DownloadMultipleLinear(ctx context.Context, in *MultipleDownloadRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[MultipleFileChunk], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &DownloadService_ServiceDesc.Streams[2], DownloadService_DownloadMultipleLinear_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[MultipleDownloadRequest, MultipleFileChunk]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type DownloadService_DownloadMultipleLinearClient = grpc.ServerStreamingClient[MultipleFileChunk]
+
 // DownloadServiceServer is the server API for DownloadService service.
 // All implementations must embed UnimplementedDownloadServiceServer
 // for forward compatibility.
@@ -96,6 +117,7 @@ type DownloadServiceServer interface {
 	DownloadMusic(*DownloadRequest, grpc.ServerStreamingServer[FileChunk]) error
 	GetCatalogue(context.Context, *CatalogueRequest) (*Catalogue, error)
 	DownloadWithQueue(*MultipleDownloadRequest, grpc.ServerStreamingServer[MultipleFileChunk]) error
+	DownloadMultipleLinear(*MultipleDownloadRequest, grpc.ServerStreamingServer[MultipleFileChunk]) error
 	mustEmbedUnimplementedDownloadServiceServer()
 }
 
@@ -114,6 +136,9 @@ func (UnimplementedDownloadServiceServer) GetCatalogue(context.Context, *Catalog
 }
 func (UnimplementedDownloadServiceServer) DownloadWithQueue(*MultipleDownloadRequest, grpc.ServerStreamingServer[MultipleFileChunk]) error {
 	return status.Error(codes.Unimplemented, "method DownloadWithQueue not implemented")
+}
+func (UnimplementedDownloadServiceServer) DownloadMultipleLinear(*MultipleDownloadRequest, grpc.ServerStreamingServer[MultipleFileChunk]) error {
+	return status.Error(codes.Unimplemented, "method DownloadMultipleLinear not implemented")
 }
 func (UnimplementedDownloadServiceServer) mustEmbedUnimplementedDownloadServiceServer() {}
 func (UnimplementedDownloadServiceServer) testEmbeddedByValue()                         {}
@@ -176,6 +201,17 @@ func _DownloadService_DownloadWithQueue_Handler(srv interface{}, stream grpc.Ser
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type DownloadService_DownloadWithQueueServer = grpc.ServerStreamingServer[MultipleFileChunk]
 
+func _DownloadService_DownloadMultipleLinear_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(MultipleDownloadRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(DownloadServiceServer).DownloadMultipleLinear(m, &grpc.GenericServerStream[MultipleDownloadRequest, MultipleFileChunk]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type DownloadService_DownloadMultipleLinearServer = grpc.ServerStreamingServer[MultipleFileChunk]
+
 // DownloadService_ServiceDesc is the grpc.ServiceDesc for DownloadService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -197,6 +233,11 @@ var DownloadService_ServiceDesc = grpc.ServiceDesc{
 		{
 			StreamName:    "DownloadWithQueue",
 			Handler:       _DownloadService_DownloadWithQueue_Handler,
+			ServerStreams: true,
+		},
+		{
+			StreamName:    "DownloadMultipleLinear",
+			Handler:       _DownloadService_DownloadMultipleLinear_Handler,
 			ServerStreams: true,
 		},
 	},

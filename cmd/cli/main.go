@@ -16,10 +16,6 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 )
 
-// const (
-// 	defaultName = "world"
-// )
-
 var (
 	addr = flag.String("addr", "localhost:50052", "the address to connect to")
 )
@@ -76,18 +72,33 @@ func downloadMultipleMusic(
 	client pb.DownloadServiceClient,
 	filenames []string,
 	maxConcurrent uint32,
+	isLinear bool,
 ) error {
 
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
-	stream, err := client.DownloadWithQueue(
-		ctx,
-		&pb.MultipleDownloadRequest{
-			Filenames:     filenames,
-			MaxConcurrent: maxConcurrent,
-		},
-	)
+	var stream grpc.ServerStreamingClient[pb.MultipleFileChunk]
+	var err error
+
+	if !isLinear {
+		stream, err = client.DownloadWithQueue(
+			ctx,
+			&pb.MultipleDownloadRequest{
+				Filenames:     filenames,
+				MaxConcurrent: maxConcurrent,
+			},
+		)
+	} else {
+		stream, err = client.DownloadMultipleLinear(
+			ctx,
+			&pb.MultipleDownloadRequest{
+				Filenames: filenames,
+				// MaxConcurrent: maxConcurrent,
+			},
+		)
+
+	}
 	if err != nil {
 		return err
 	}
@@ -201,9 +212,9 @@ func main() {
 			"Investigations.mp3",
 			"Jingle Bells.mp3",
 		},
-		3,
+		2,
+		false,
 	)
-
 	if err != nil {
 		log.Fatal(err)
 	}
