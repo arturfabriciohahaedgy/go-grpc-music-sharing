@@ -74,6 +74,7 @@ func worker(
 				Filename: filename,
 			},
 		)
+		log.Printf("Ínicio de download: %s\n", filename)
 
 		if err != nil {
 			return err
@@ -102,6 +103,7 @@ func worker(
 			}
 
 			if fileChunk.Completed {
+				log.Printf("Fim de download: %s\n", filename)
 				break
 			}
 		}
@@ -195,6 +197,7 @@ func (s *DownloadService) DownloadMultipleLinear(
 		if err != nil {
 			return err
 		}
+		log.Printf("Ínicio de download: %s\n", filename)
 
 		for {
 			chunk, err := storageStream.Recv()
@@ -206,8 +209,8 @@ func (s *DownloadService) DownloadMultipleLinear(
 				}); err != nil {
 					return err
 				}
+				log.Printf("Fim de download: %s\n", filename)
 				break
-
 			}
 
 			if err != nil {
@@ -259,11 +262,13 @@ func (s *DownloadService) DownloadMusic(req *pb.DownloadRequest, stream grpc.Ser
 	if err != nil {
 		return err
 	}
+	log.Printf("Ínicio de download: %s\n", req.GetFilename())
 
 	for {
 		chunk, err := storageStream.Recv()
 
 		if errors.Is(err, io.EOF) {
+			log.Printf("Fim de download: %s\n", req.GetFilename())
 			return nil
 		}
 
